@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <title>Just a moment...</title>
+  <meta http-equiv="content-type" content="text/html; charset=UTF-8">
+  <script>
+    window._cf_chl_opt = {
+      cvId: '3',
+      cZone: 'target.example',
+      cType: 'managed',
+      cNounce: '1234567890abc',
+      cRay: '8c1f2e3d4a5b6c7d',
+      cHash: 'a1b2c3d4e5f6a7b8',
+      chlApiServer: 'https://challenges.cloudflare.com',
+      cAction: 'login',
+      cData: 'abc123XYZ',
+      cITimeS: '1751184600'
+    };
+    var a = document.createElement('script');
+    a.src = '/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=8c1f2e3d4a5b6c7d';
+    document.getElementsByTagName('head')[0].appendChild(a);
+  </script>
+</head>
+<body>
+  <div id="challenge-stage">
+    <div id="challenge-body">
+      <div class="main-content">
+        <noscript>Enable JavaScript and cookies to continue</noscript>
+        <h1>Verifying you are human. This may take a few seconds.</h1>
+        <div id="turnstile-widget" class="cf-turnstile"
+             data-sitekey="0x4AAAAAAABkMYinukE8nzYf"
+             data-callback="onTurnstileSuccess"
+             data-size="flexible"
+             data-action="login"></div>
+        <form id="challenge-form" action="/cdn-cgi/challenge-platform/h/b/flow/ov1/0.1:0.2" method="POST">
+          <input type="hidden" name="cf-turnstile-response" id="cf-chl-widget-token" value="">
+          <input type="hidden" name="md" value="retry">
+          <input type="hidden" name="r" value="8c1f2e3d4a5b6c7d">
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
+</body>
+</html>

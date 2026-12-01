@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>reCAPTCHA v3 demo</title>
+  <script src="https://www.google.com/recaptcha/api.js?render=6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></script>
+</head>
+<body>
+  <h1>Score-based</h1>
+  <script>
+    grecaptcha.ready(function () {
+      grecaptcha.execute('6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI', { action: 'login' })
+        .then(function (token) {
+          document.getElementById('token').value = token;
+        });
+    });
+  </script>
+</body>
+</html>

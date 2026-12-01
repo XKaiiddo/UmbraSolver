@@ -1,0 +1,16 @@
+# Core
+requests>=2.31
+playwright>=1.45
+starlette>=0.37
+uvicorn>=0.30
+python-dotenv>=1.0
+
+# Tests
+pytest>=8.0
+httpx>=0.27
+
+# Optional: better browser pass rate
+# patchright>=1.45
+
+# Optional: local reCAPTCHA audio solving (also needs ffmpeg + a Vosk model)
+# vosk>=0.3.45

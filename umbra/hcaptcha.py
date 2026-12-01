@@ -1,0 +1,197 @@
+"""hCaptcha solver: browser-trust checkbox pass, local only.
+
+hCaptcha image challenges have no audio path. A trusted browser + clean IP
+passes the checkbox silently; if the image grid appears, this returns a clear
+failure rather than pretending. Extensible: plug a local vision model into
+``image_solver`` when one is available.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import replace
+
+from . import detect as detection
+from .browser import BrowserSession
+from .models import ChallengeType, Detection, Provider, SolveOptions, SolveResult
+from .solver import DEFAULT_UA, now_iso
+
+IFRAME_SEL = 'iframe[src*="hcaptcha.com"]'
+TOKEN_JS = """
+() => {
+  const el = document.querySelector(
+    'textarea[name="h-captcha-response"], textarea[name="g-recaptcha-response"], #h-captcha-response'
+  );
+  if (el && el.value) return el.value;
+  if (window.hcaptcha && window.hcaptcha.getResponse) {
+    const v = window.hcaptcha.getResponse();
+    return v || null;
+  }
+  return null;
+}
+"""
+
+
+class HcaptchaSolver:
+    def __init__(self, options: SolveOptions | None = None, image_solver=None):
+        self.options = options or SolveOptions()
+        self.image_solver = image_solver
+
+    def detect(self, url: str) -> Detection:
+        import requests
+
+        from .solver import _requests_proxy
+
+        headers = {"User-Agent": self.options.user_agent or DEFAULT_UA}
+        try:
+            resp = requests.get(url, headers=headers, timeout=25,
+                                proxies=_requests_proxy(self.options.proxy))
+            return detection.detect_hcaptcha(resp.text, resp.status_code)
+        except Exception as exc:
+            det = Detection(provider=Provider.HCAPTCHA)
+            det.type = ChallengeType.UNKNOWN
+            det.evidence.append(f"preflight error: {exc}")
+            return det
+
+    def solve(self, url: str) -> SolveResult:
+        started = time.time()
+        result = SolveResult(url=url, provider=Provider.HCAPTCHA, solver="hcaptcha",
+                             user_agent=self.options.user_agent or DEFAULT_UA)
+        session_options = (
+            replace(self.options, engine="playwright")
+            if self.options.engine in ("auto", "patchright")
+            else self.options
+        )
+        session = BrowserSession(session_options)
+        try:
+            session.start()
+            page = session.new_page()
+            resp = page.goto(url, wait_until="domcontentloaded",
+                             timeout=int(self.options.timeout * 1000))
+            status = resp.status if resp is not None else None
+            headers = {k.lower(): v for k, v in resp.headers.items()} if resp is not None else {}
+            live = detection.detect_page(page, status, headers)
+            result.challenge = live
+            result.status = live.status
+            try:
+                result.user_agent = page.evaluate("() => navigator.userAgent")
+            except Exception:
+                pass
+
+            if not live.is_hcaptcha:
+                result.error = "no hCaptcha widget found"
+                return result
+
+            token = self._read(page)
+            if not token:
+                self._wait_ready(page)
+                if live.type is ChallengeType.HCAPTCHA_INVISIBLE:
+                    try:
+                        page.evaluate("() => window.hcaptcha && window.hcaptcha.execute()")
+                    except Exception:
+                        pass
+                else:
+                    self._click(page)
+                token = self._wait(page, 8)
+                if not token:
+                    # Retry once: the first click may beat the async widget.
+                    self._click(page)
+                    token = self._wait(page, self.options.timeout)
+
+            if not token and self._has_challenge(page):
+                if self.image_solver is None:
+                    result.error = (
+                        "image challenge shown; no local vision model configured "
+                        "(browser-trust pass only)"
+                    )
+                else:
+                    result.error = "image challenge: local model did not return a solution"
+            elif not token:
+                result.error = (
+                    "hCaptcha token not produced: the widget stayed closed or asked for "
+                    "an image challenge (no local vision model configured)"
+                )
+
+            result.token = token
+            result.token_type = "hcaptcha"
+            result.success = bool(token)
+            result.verified = None
+            if token:
+                result.solved_at = now_iso()
+            result.solve_ms = (time.time() - started) * 1000
+            result.elapsed = time.time() - started
+            return result
+        except Exception as exc:
+            result.error = f"hcaptcha solve error: {exc}"
+            result.elapsed = time.time() - started
+            return result
+        finally:
+            if not self.options.keep_open:
+                session.close()
+
+    def _wait_ready(self, page, timeout: float = 15.0) -> None:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                frames = page.locator(IFRAME_SEL)
+                if frames.count() > 0 and frames.first.is_visible():
+                    time.sleep(0.6)
+                    return
+            except Exception:
+                pass
+            time.sleep(0.25)
+
+    def _read(self, page) -> str | None:
+        try:
+            return page.evaluate(TOKEN_JS) or None
+        except Exception:
+            return None
+
+    def _wait(self, page, timeout: float) -> str | None:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            token = self._read(page)
+            if token:
+                return token
+            time.sleep(0.4)
+        return None
+
+    def _click(self, page) -> None:
+        try:
+            frames = page.locator(IFRAME_SEL)
+            for i in range(frames.count()):
+                try:
+                    frame = frames.nth(i).content_frame()
+                except Exception:
+                    continue
+                if frame is None:
+                    continue
+                for sel in ("#checkbox", ".checkbox", "div[role=checkbox]"):
+                    try:
+                        loc = frame.locator(sel)
+                        if loc.count() > 0 and loc.first.is_visible():
+                            loc.first.click(timeout=3000)
+                            return
+                    except Exception:
+                        continue
+        except Exception:
+            pass
+        try:
+            page.locator(IFRAME_SEL).first.click(position={"x": 26, "y": 26}, timeout=3000)
+        except Exception:
+            pass
+
+    def _has_challenge(self, page) -> bool:
+        """hCaptcha keeps a hidden challenge iframe around; only a visible one counts."""
+        try:
+            frames = page.locator(IFRAME_SEL)
+            visible = 0
+            for i in range(frames.count()):
+                try:
+                    if frames.nth(i).is_visible():
+                        visible += 1
+                except Exception:
+                    continue
+            return visible > 1
+        except Exception:
+            return False

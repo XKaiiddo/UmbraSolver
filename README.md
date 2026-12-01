@@ -525,7 +525,23 @@ flow against a local mock challenge server (no internet needed).
 
 ---
 
-## 10. Project layout
+## 10. Website
+
+`site/` is a dependency-free static site — plain HTML, CSS and a single JS file.
+There is no build step; it deploys as-is.
+
+```bash
+cd site
+vercel --prod          # static deploy, framework preset "Other"
+```
+
+It documents the API, the supported challenge matrix (including auto-detect),
+verified live results and the project's honest limits. `site/vercel.json` adds
+clean URLs and basic security headers.
+
+---
+
+## 11. Project layout
 
 ```
 UmbraSolver/
@@ -548,6 +564,7 @@ UmbraSolver/
 │   └── fixtures/       HTML fixtures per challenge type
 ├── tests/              Offline + browser tests
 ├── examples/           Local mock challenge + reCAPTCHA demo server
+├── site/               Static marketing/docs site (Vercel-ready, no build step)
 ├── data/jars/          Saved jars (secret)
 ├── Dockerfile          Railway / any Docker host (Chromium + Xvfb + Vosk)
 ├── docker-entrypoint.sh
@@ -557,7 +574,7 @@ UmbraSolver/
 
 ---
 
-## 11. Naming, legality and publishing
+## 12. Naming, legality and publishing
 
 * **Product name.** Use **Umbra**, not "Cloudflare Solver". "Cloudflare",
   "reCAPTCHA" and "hCaptcha" are trademarks of their owners; a descriptive path

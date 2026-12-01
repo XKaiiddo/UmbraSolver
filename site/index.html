@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Umbra — local captcha solving for Cloudflare, reCAPTCHA &amp; hCaptcha</title>
+<meta name="description" content="Umbra solves Cloudflare Turnstile, reCAPTCHA v2/v3/Enterprise and hCaptcha with a real browser — no third-party solver APIs, verified results, one REST endpoint." />
+<meta name="theme-color" content="#08070b" />
+<meta property="og:title" content="Umbra — captcha solving that stays on your machine" />
+<meta property="og:description" content="Cloudflare, reCAPTCHA and hCaptcha. Real browser, zero third-party solvers, verified results." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="./og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Umbra — captcha solving that stays on your machine." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Umbra — captcha solving that stays on your machine" />
+<meta name="twitter:description" content="Cloudflare, reCAPTCHA and hCaptcha. Real browser, zero third-party solvers, verified results." />
+<meta name="twitter:image" content="./og.png" />
+<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="./styles.css" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Umbra Solver",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, Windows, Android",
+  "description": "Local captcha solving for Cloudflare Turnstile, Google reCAPTCHA v2/v3/Enterprise and hCaptcha. No third-party solver APIs.",
+  "url": "https://github.com/XKaiiddo/UmbraSolver",
+  "author": {
+    "@type": "Person",
+    "name": "Kaiiddo",
+    "url": "https://x.com/HelloKaiiddo"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header" data-elevate>
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="Umbra home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6a9.4 9.4 0 1 0 9.1 11.7A7.4 7.4 0 0 1 12 2.6Z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">Umbra</span>
+      <span class="brand-tag">solver</span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="#coverage">Coverage</a>
+      <a href="#api">API</a>
+      <a href="#results">Results</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="ghost-link" href="https://github.com/XKaiiddo/UmbraSolver" target="_blank" rel="noreferrer noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="gh-icon"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <a class="btn btn-sm btn-primary" href="#api">Get started</a>
+    </div>
+  </div>
+
+  <nav class="nav-mobile wrap" aria-label="Sections">
+    <a href="#coverage">Coverage</a>
+    <a href="#how">How it works</a>
+    <a href="#api">API</a>
+    <a href="#results">Results</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <a class="pill" href="https://github.com/XKaiiddo/UmbraSolver" target="_blank" rel="noreferrer noopener">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Open source</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span id="version-badge" class="mono">v2.0.0</span>
+        </a>
+
+        <h1>Captcha solving that <span class="grad">stays on your machine</span>.</h1>
+
+        <p class="lede">
+          A real Chromium session solves Cloudflare Turnstile, reCAPTCHA v2&nbsp;/&nbsp;v3&nbsp;/&nbsp;Enterprise
+          and hCaptcha. No CapSolver, no 2Captcha, no challenge data leaving your box.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#api">
+            Read the API
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/XKaiiddo/UmbraSolver" target="_blank" rel="noreferrer noopener">
+            <svg viewBox="0 0 16 16" aria-hidden="true" class="gh-icon"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            Star on GitHub
+          </a>
+        </div>
+
+        <dl class="proof">
+          <div><dt>Verified</dt><dd>replayed before success</dd></div>
+          <div><dt>0</dt><dd>third-party solvers</dd></div>
+          <div><dt>3</dt><dd>platforms: Linux · Windows · Termux</dd></div>
+        </dl>
+      </div>
+
+      <div class="console" aria-label="Example solve output">
+        <div class="console-bar">
+          <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="console-title mono">POST /v1/CloudFlare/Turnstile</span>
+          <span class="console-live"><span class="dot" aria-hidden="true"></span>live</span>
+        </div>
+        <pre class="console-body mono" id="console-out" aria-live="off"><code></code></pre>
+        <div class="console-foot">
+          <span id="console-provider">detecting…</span>
+          <span id="console-time" class="mono">—</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="coverage">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Coverage</p>
+        <h2>Every challenge. One call.</h2>
+        <p class="section-sub">Detection runs first, then the provider-specific flow. The response tells you exactly what it found, how long it took, and whether the credential actually works.</p>
+      </div>
+
+      <div class="provider-grid">
+        <article class="card provider">
+          <div class="provider-top">
+            <span class="provider-icon cf" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 15.5c0-2.5 2-4.5 4.5-4.5.4-2.3 2.4-4 4.8-4 2.6 0 4.7 2 4.9 4.5 2.1.1 3.8 1.8 3.8 3.9 0 2.2-1.8 3.9-4 3.9H7.6C5.6 19.3 4 17.6 4 15.5Z" stroke="currentColor" stroke-width="1.5"/></svg>
+            </span>
+            <h3>Cloudflare</h3>
+          </div>
+          <ul class="type-list">
+            <li>Turnstile · managed</li>
+            <li>Turnstile · non-interactive</li>
+            <li>Turnstile · interactive</li>
+            <li>JS challenge</li>
+            <li>Managed challenge</li>
+            <li>Block 1020</li>
+          </ul>
+          <p class="output mono">cf_clearance + __cf_bm</p>
+        </article>
+
+        <article class="card provider">
+          <div class="provider-top">
+            <span class="provider-icon rc" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>Google reCAPTCHA</h3>
+          </div>
+          <ul class="type-list">
+            <li>v2 checkbox</li>
+            <li>v2 invisible</li>
+            <li>v3</li>
+            <li>Enterprise v2</li>
+            <li>Enterprise v3</li>
+          </ul>
+          <p class="output mono">g-recaptcha-response</p>
+        </article>
+
+        <article class="card provider">
+          <div class="provider-top">
+            <span class="provider-icon hc" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 3.8 5.4v6.1c0 4.5 3.4 8.1 8.2 9.5 4.8-1.4 8.2-5 8.2-9.5V5.4L12 3Z" stroke="currentColor" stroke-width="1.5"/><path d="m8.7 12.2 2.2 2.2 4.4-4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>hCaptcha</h3>
+          </div>
+          <ul class="type-list">
+            <li>Checkbox</li>
+            <li>Invisible</li>
+            <li>Browser-trust pass</li>
+            <li>Image grid → local model hook</li>
+          </ul>
+          <p class="output mono">h-captcha-response</p>
+        </article>
+      </div>
+
+      <div class="detect-strip card">
+        <div class="detect-row">
+          <span class="detect-label">Auto-detect</span>
+          <div class="detect-chips" id="detect-chips">
+            <button type="button" class="chip is-active" data-sample="cf">cloudflare.turnstile.managed</button>
+            <button type="button" class="chip" data-sample="v3">recaptcha.v3</button>
+            <button type="button" class="chip" data-sample="ent">recaptcha.enterprise.v3</button>
+            <button type="button" class="chip" data-sample="hc">hcaptcha.checkbox</button>
+          </div>
+        </div>
+        <p class="detect-note" id="detect-note">Pick a type — the console above re-runs with a real response shape from that flow.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">How it works</p>
+        <h2>No solver API in the middle.</h2>
+        <p class="section-sub">Three steps, all local. The only thing that leaves your machine is the request to the target site itself.</p>
+      </div>
+
+      <ol class="steps">
+        <li class="card step">
+          <span class="step-n mono">01</span>
+          <h3>Detect</h3>
+          <p>Preflight HTML plus a live DOM pass classify the provider, type, sitekey and status — with a confidence score and the evidence that produced it.</p>
+        </li>
+        <li class="card step">
+          <span class="step-n mono">02</span>
+          <h3>Solve</h3>
+          <p>A hardened Chromium session drives the real widget. reCAPTCHA image grids fall back to local audio (ffmpeg + Vosk) when a model is installed.</p>
+        </li>
+        <li class="card step">
+          <span class="step-n mono">03</span>
+          <h3>Verify</h3>
+          <p>Cloudflare cookies are replayed from a clean client. Only a target response below 400 is reported as <span class="mono">verified: true</span>.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="api">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">API</p>
+        <h2>GET or POST. Same answer.</h2>
+        <p class="section-sub">Paths are case-insensitive, every response is the same envelope, and long solves can run as async jobs.</p>
+      </div>
+
+      <div class="api-grid">
+        <div class="card code-card">
+          <div class="tabs" role="tablist" aria-label="Example language">
+            <button role="tab" aria-selected="true" aria-controls="tab-post" id="tabbtn-post" data-tab="post">POST</button>
+            <button role="tab" aria-selected="false" aria-controls="tab-get" id="tabbtn-get" data-tab="get">GET</button>
+            <button role="tab" aria-selected="false" aria-controls="tab-cli" id="tabbtn-cli" data-tab="cli">CLI</button>
+          </div>
+
+          <div class="tab-panel" id="tab-post" role="tabpanel" aria-labelledby="tabbtn-post">
+            <button class="copy" type="button" data-copy="post" aria-label="Copy POST example">Copy</button>
+            <pre class="code mono"><code id="code-post">curl -X POST https://your-host/v1/CloudFlare/Turnstile \
+  -H 'Content-Type: application/json' \
+  -H 'X-API-Key: YOUR_KEY' \
+  -d '{
+    "url": "https://nowsecure.nl",
+    "headless": true,
+    "timeout": 60,
+    "save": true
+  }'</code></pre>
+          </div>
+
+          <div class="tab-panel" id="tab-get" role="tabpanel" aria-labelledby="tabbtn-get" hidden>
+            <button class="copy" type="button" data-copy="get" aria-label="Copy GET example">Copy</button>
+            <pre class="code mono"><code id="code-get">curl -H 'X-API-Key: YOUR_KEY' \
+  'https://your-host/v1/CloudFlare/Turnstile?url=https%3A%2F%2Fnowsecure.nl&save=true'</code></pre>
+          </div>
+
+          <div class="tab-panel" id="tab-cli" role="tabpanel" aria-labelledby="tabbtn-cli" hidden>
+            <button class="copy" type="button" data-copy="cli" aria-label="Copy CLI example">Copy</button>
+            <pre class="code mono"><code id="code-cli">umbra-solver serve --host 0.0.0.0 --port 8787
+umbra-solver cloudflare https://nowsecure.nl --save
+umbra-solver recaptcha https://2captcha.com/demo/recaptcha-v3-enterprise \
+  --type enterprise</code></pre>
+          </div>
+
+          <p class="code-note">Response includes <span class="mono">challenge</span>, <span class="mono">result</span>, <span class="mono">timing</span> and an echoed <span class="mono">request</span>.</p>
+        </div>
+
+        <div class="card response-card">
+          <div class="response-head">
+            <span class="mono">200 OK</span>
+            <span class="mono muted">application/json</span>
+          </div>
+          <pre class="code mono"><code id="code-response">{
+  "ok": true,
+  "provider": "cloudflare",
+  "challenge": {
+    "type": "cloudflare.turnstile.managed",
+    "confidence": 0.8,
+    "status": 200
+  },
+  "result": {
+    "token_type": "cf_clearance",
+    "verified": true,
+    "verify_status": 200
+  },
+  "timing": { "elapsed_ms": 7875.0 }
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="endpoint-grid">
+        <div class="card endpoint"><span class="mono method get">GET</span><code class="mono">/v1/health</code><p>Engine, uptime, concurrency.</p></div>
+        <div class="card endpoint"><span class="mono method post">POST</span><code class="mono">/v1/cloudflare/detect</code><p>Classify any page without solving.</p></div>
+        <div class="card endpoint"><span class="mono method post">POST</span><code class="mono">/v1/solve</code><p>Provider auto-detect, then solve.</p></div>
+        <div class="card endpoint"><span class="mono method post">POST</span><code class="mono">/v1/jobs</code><p>Async solve, poll by id.</p></div>
+        <div class="card endpoint"><span class="mono method get">GET</span><code class="mono">/v1/jars</code><p>Saved cookies &amp; tokens.</p></div>
+        <div class="card endpoint"><span class="mono method post">POST</span><code class="mono">/v1/jars/{id}/check</code><p>Replay a jar against its target.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="results">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Live results</p>
+        <h2>Verified, not screenshots.</h2>
+        <p class="section-sub">Cloudflare results are only marked solved after the issued cookies are replayed against the target from a clean HTTP client. Full matrix in <a class="inline-link" href="https://github.com/XKaiiddo/UmbraSolver/blob/main/RESULTS.md" target="_blank" rel="noreferrer noopener">RESULTS.md</a>.</p>
+      </div>
+
+      <div class="card table-card">
+        <table>
+          <caption class="sr-only">Verified live solve results</caption>
+          <thead>
+            <tr><th scope="col">Target</th><th scope="col">Type</th><th scope="col">Output</th><th scope="col">Verified</th><th scope="col">Time</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">nowsecure.nl</td><td>Turnstile · managed</td><td class="mono">cf_clearance</td><td><span class="ok">yes · 200</span></td><td class="mono">9.9 s</td></tr>
+            <tr><td class="mono">nopecha.com/demo/turnstile</td><td>Turnstile · managed</td><td class="mono">cf_clearance</td><td><span class="ok">yes · 200</span></td><td class="mono">4.6 s</td></tr>
+            <tr><td class="mono">2captcha.com/demo/cloudflare-turnstile</td><td>Turnstile · managed</td><td class="mono">cf_clearance</td><td><span class="ok">yes · 200</span></td><td class="mono">18.3 s</td></tr>
+            <tr><td class="mono">google.com/recaptcha/api2/demo</td><td>reCAPTCHA v2 · audio → Vosk</td><td class="mono">token · 2489 ch</td><td><span class="ok">token issued</span></td><td class="mono">11.1 s</td></tr>
+            <tr><td class="mono">recaptcha-demo.appspot.com · invisible</td><td>reCAPTCHA v2 invisible</td><td class="mono">token · 2532 ch</td><td><span class="ok">token issued</span></td><td class="mono">8.8 s</td></tr>
+            <tr><td class="mono">recaptcha-demo.appspot.com · v3</td><td>reCAPTCHA v3</td><td class="mono">token · 2446 ch</td><td><span class="ok">token issued</span></td><td class="mono">7.4 s</td></tr>
+            <tr><td class="mono">2captcha.com/demo/recaptcha-v3-enterprise</td><td>Enterprise v3</td><td class="mono">token · 2468 ch</td><td><span class="ok">token issued</span></td><td class="mono">22.1 s</td></tr>
+            <tr><td class="mono">accounts.hcaptcha.com/demo</td><td>hCaptcha · real key</td><td class="mono">image grid</td><td><span class="warn">no local model</span></td><td class="mono">25 s</td></tr>
+          </tbody>
+        </table>
+        <p class="table-note">reCAPTCHA and hCaptcha tokens can only be validated by the site's own backend secret, so Umbra reports <span class="mono">verified: null</span> for them — never a fake success. Repeated runs from a flagged IP are reported as <span class="mono">google_rate_limited</span> in about 20&nbsp;s, not retried forever.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Built for real use</p>
+        <h2>Operational, not a demo script.</h2>
+      </div>
+      <div class="feature-grid">
+        <article class="card feature"><h3>Verified outcomes</h3><p>Cloudflare cookies are replayed before the API says success. Failed verification is reported as failed.</p></article>
+        <article class="card feature"><h3>Jar lifecycle</h3><p>Save, list, inspect, re-check and delete cookie/token jars. Files are git-ignored and treated as secrets.</p></article>
+        <article class="card feature"><h3>Async jobs</h3><p>Long solves return a job id immediately; poll <span class="mono">/v1/jobs/&#123;id&#125;</span> from any client.</p></article>
+        <article class="card feature"><h3>Watchdog</h3><p>A wedged browser call exits the worker so the platform restarts a clean process instead of queueing forever.</p></article>
+        <article class="card feature"><h3>Cross-platform</h3><p>Linux, Windows and Android/Termux. Headless mode keeps the memory footprint near 720&nbsp;MB.</p></article>
+        <article class="card feature"><h3>Honest limits</h3><p>Rate-limited IPs get a clear <span class="mono">google_rate_limited</span> error in ~20&nbsp;s — never a fake token.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap narrow">
+      <div class="section-head">
+        <p class="eyebrow">FAQ</p>
+        <h2>Questions worth asking.</h2>
+      </div>
+
+      <details class="faq" open>
+        <summary>Does it use CapSolver or 2Captcha?</summary>
+        <p>No. Every solve runs in a local Chromium session. No challenge image, audio clip or token is sent to a third-party solving service.</p>
+      </details>
+      <details class="faq">
+        <summary>Why does reCAPTCHA sometimes fail?</summary>
+        <p>Google judges the IP. On a flagged egress it replaces the challenge with “Try again later”, and no local software can produce a token from that. Umbra detects it and reports <span class="mono">google_rate_limited</span> in about 20 seconds.</p>
+      </details>
+      <details class="faq">
+        <summary>Can I run it on a server?</summary>
+        <p>Yes — the repo ships a Dockerfile with Chromium, Xvfb and the Vosk model. Use at least 1&nbsp;GB RAM in headless mode, keep concurrency at 1, and set <span class="mono">UMBRA_API_KEY</span>.</p>
+      </details>
+      <details class="faq">
+        <summary>Is this legal to use?</summary>
+        <p>Only on systems you own or are authorised to test. Bypassing captchas on third-party sites can breach their terms and computer-misuse law.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="section cta-section">
+    <div class="wrap cta-card">
+      <div>
+        <h2>Run it locally in one command.</h2>
+        <p>Clone, install, solve. Linux, Windows or Termux.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="https://github.com/XKaiiddo/UmbraSolver" target="_blank" rel="noreferrer noopener">Open the repo</a>
+        <a class="btn btn-ghost" href="https://github.com/XKaiiddo/UmbraSolver/issues" target="_blank" rel="noreferrer noopener">Open an issue</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="#top" aria-label="Umbra home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6a9.4 9.4 0 1 0 9.1 11.7A7.4 7.4 0 0 1 12 2.6Z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-name">Umbra</span>
+      </a>
+      <p>Local captcha solving for authorised testing and anti-bot QA.</p>
+      <p class="made">Made by <a href="https://github.com/XKaiiddo" target="_blank" rel="noreferrer noopener">Kaiiddo</a></p>
+    </div>
+
+    <nav class="footer-col" aria-label="Project">
+      <h3>Project</h3>
+      <a href="https://github.com/XKaiiddo/UmbraSolver" target="_blank" rel="noreferrer noopener">GitHub</a>
+      <a href="https://github.com/XKaiiddo/UmbraSolver/issues" target="_blank" rel="noreferrer noopener">Issues</a>
+      <a href="https://github.com/XKaiiddo/UmbraSolver/blob/main/RESULTS.md" target="_blank" rel="noreferrer noopener">Results</a>
+      <a href="https://github.com/XKaiiddo/UmbraSolver/blob/main/README.md" target="_blank" rel="noreferrer noopener">Docs</a>
+    </nav>
+
+    <div class="footer-col">
+      <h3>Kaiiddo</h3>
+      <a href="https://x.com/HelloKaiiddo" target="_blank" rel="noreferrer noopener">X / Twitter</a>
+      <a href="https://youtube.com/@kaiiddo" target="_blank" rel="noreferrer noopener">YouTube</a>
+      <a href="https://www.linkedin.com/in/kaiiddo" target="_blank" rel="noreferrer noopener">LinkedIn</a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>© <span id="year">2026</span> Kaiiddo · Umbra Solver</p>
+    <p class="mono footer-version">version <span id="version-foot">2.0.0</span> · <a href="https://github.com/XKaiiddo/UmbraSolver/commits/main" target="_blank" rel="noreferrer noopener">changelog</a></p>
+  </div>
+</footer>
+
+<script src="./app.js" defer></script>
+</body>
+</html>

@@ -127,6 +127,16 @@ home machine or Termux stays more reliable. Keep the deployed API behind
 `UMBRA_API_KEY` and leave `UMBRA_MAX_CONCURRENCY=1` on 1 GB plans — two
 Chromium instances do not fit.
 
+**Self-healing:** a browser call can wedge without raising (Playwright or
+Chromium stops answering). Because the worker thread cannot be cancelled, that
+one job would hold the concurrency slot and every later request would queue
+forever while `/v1/health` still said `up`. The API now runs a watchdog: if a
+solve exceeds `2 × timeout + 60` seconds (`UMBRA_HARD_TIMEOUT` overrides), it
+logs `umbra watchdog: solve exceeded ...` and exits with code 70 so the
+platform's restart policy brings up a clean process. Without a restart policy
+(Railway sets `ON_FAILURE` in `railway.json`) the container stays down, so keep
+that setting.
+
 ```bash
 # Build and run the same image locally
 docker build -t umbra-solver .
@@ -469,6 +479,7 @@ would otherwise mix debug lines with the JSON.
 | `UMBRA_CHROMIUM_PATH` | auto | Chromium binary (Termux) |
 | `UMBRA_JAR_DIR` | `data/jars` | Jar storage |
 | `UMBRA_API_KEY` | none | Require `X-API-Key` (info/health stay open) |
+| `UMBRA_HARD_TIMEOUT` | `2 × timeout + 60` | Watchdog: exit the process if a solve wedges (0 disables) |
 | `UMBRA_VOSK_MODEL` | `~/.cache/umbra/vosk-model-small-en-us-0.15` | Audio model |
 | `UMBRA_LOG_LEVEL` | `info` | API log level |
 

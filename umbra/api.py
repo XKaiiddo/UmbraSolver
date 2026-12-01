@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
+import threading
 import time
 import uuid
 from typing import Any, Awaitable, Callable
@@ -35,6 +37,60 @@ STARTED_AT = time.time()
 JOB_TTL = 900
 
 MAX_CONCURRENCY = max(1, int(os.environ.get("UMBRA_MAX_CONCURRENCY", "2")))
+
+# A wedged browser call cannot be cancelled: the worker thread holds the
+# concurrency slot forever, so every later request queues and the whole API
+# looks dead while /v1/health stays green. The watchdog turns that into a fast
+# crash so the platform (Railway/Render/Fly restart policy) brings up a clean
+# process. 0 disables it.
+HARD_TIMEOUT_ENV = float(os.environ.get("UMBRA_HARD_TIMEOUT", "0") or 0)
+
+
+class SolveWatchdog(threading.Thread):
+    def __init__(self) -> None:
+        super().__init__(daemon=True, name="umbra-solve-watchdog")
+        self._lock = threading.Lock()
+        self._runs: dict[int, tuple[float, float, str]] = {}
+        self._seq = 0
+
+    def arm(self, limit: float, label: str = "") -> int | None:
+        if limit <= 0:
+            return None
+        with self._lock:
+            self._seq += 1
+            self._runs[self._seq] = (time.monotonic(), limit, label)
+            return self._seq
+
+    def disarm(self, token: int | None) -> None:
+        if token is None:
+            return
+        with self._lock:
+            self._runs.pop(token, None)
+
+    def run(self) -> None:
+        while True:
+            time.sleep(1.0)
+            now = time.monotonic()
+            with self._lock:
+                expired = [
+                    (key, started, limit, label)
+                    for key, (started, limit, label) in self._runs.items()
+                    if now - started > limit
+                ]
+            if not expired:
+                continue
+            for _, started, limit, label in expired:
+                sys.stderr.write(
+                    f"umbra watchdog: solve exceeded {limit:.0f}s "
+                    f"({label or 'unknown'}) - exiting so the platform restarts\n"
+                )
+            sys.stderr.flush()
+            os._exit(70)
+
+
+WATCHDOG = SolveWatchdog()
+WATCHDOG.start()
+
 _sem = asyncio.Semaphore(MAX_CONCURRENCY)
 
 JARS = JarStore()
@@ -165,9 +221,23 @@ def _envelope(result: SolveResult, rid: str, elapsed_ms: float, options: dict | 
     }
 
 
-async def _execute(call: Callable[[], SolveResult]) -> SolveResult:
+def _solve_limit(options: Any) -> float:
+    if HARD_TIMEOUT_ENV > 0:
+        return HARD_TIMEOUT_ENV
+    try:
+        return float(getattr(options, "timeout", 60) or 60) * 2 + 60
+    except (TypeError, ValueError):
+        return 180.0
+
+
+async def _execute(call: Callable[[], SolveResult], limit: float = 0.0,
+                   label: str = "") -> SolveResult:
     async with _sem:
-        return await asyncio.to_thread(call)
+        token = WATCHDOG.arm(limit, label)
+        try:
+            return await asyncio.to_thread(call)
+        finally:
+            WATCHDOG.disarm(token)
 
 
 async def _handle_solve(request: Request, solver: str) -> JSONResponse:
@@ -194,7 +264,9 @@ async def _handle_solve(request: Request, solver: str) -> JSONResponse:
                 kind=kind,
                 sitekey=data.get("sitekey"),
                 action=data.get("action"),
-            )
+            ),
+            limit=_solve_limit(options),
+            label=str(url),
         )
     except Exception as exc:
         return _err(500, f"solver crashed: {exc}", rid, provider=solver)
@@ -272,6 +344,8 @@ async def _handle_health(request: Request) -> JSONResponse:
         "jobs": len(JOBS),
         "jars": len(JARS.list(limit=1000)),
         "max_concurrency": MAX_CONCURRENCY,
+        "solve_watchdog": True,
+        "hard_timeout_s": HARD_TIMEOUT_ENV or None,
     })
 
 
@@ -329,7 +403,9 @@ async def _handle_jobs_create(request: Request) -> JSONResponse:
         try:
             result = await _execute(
                 lambda: solve_target(str(url), options, solver=solver, kind=kind,
-                                     sitekey=data.get("sitekey"), action=data.get("action"))
+                                     sitekey=data.get("sitekey"), action=data.get("action")),
+                limit=_solve_limit(options),
+                label=str(url),
             )
             if as_bool(data.get("save")) and result.success:
                 result.jar_id = JARS.save(result)
@@ -410,7 +486,8 @@ async def _handle_jar_check(request: Request) -> JSONResponse:
     options = options_from(data)
     started = time.time()
     try:
-        result = await _execute(lambda: JARS.check(jar_id, options))
+        result = await _execute(lambda: JARS.check(jar_id, options),
+                                limit=_solve_limit(options), label=f"jar {jar_id}")
     except Exception as exc:
         return _err(404, str(exc), rid)
     return JSONResponse(_envelope(result, rid, (time.time() - started) * 1000))

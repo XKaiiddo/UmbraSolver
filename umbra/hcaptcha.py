@@ -80,6 +80,15 @@ class HcaptchaSolver:
             status = resp.status if resp is not None else None
             headers = {k.lower(): v for k, v in resp.headers.items()} if resp is not None else {}
             live = detection.detect_page(page, status, headers)
+            if not live.is_hcaptcha:
+                # Pages can embed reCAPTCHA badges too; ask the HTML directly
+                # whether an hCaptcha widget exists before giving up.
+                try:
+                    hcap = detection.detect_hcaptcha(page.content(), status)
+                except Exception:
+                    hcap = None
+                if hcap is not None and hcap.is_hcaptcha:
+                    live = hcap
             result.challenge = live
             result.status = live.status
             try:
@@ -93,7 +102,15 @@ class HcaptchaSolver:
 
             token = self._read(page)
             if not token:
-                self._wait_ready(page)
+                ready = self._wait_ready(page)
+                if not ready:
+                    result.error = (
+                        "hCaptcha widget did not render (iframe stayed hidden); "
+                        "the page may be blocked for this IP or the widget was lazy-loaded"
+                    )
+                    result.solve_ms = (time.time() - started) * 1000
+                    result.elapsed = time.time() - started
+                    return result
                 if live.type is ChallengeType.HCAPTCHA_INVISIBLE:
                     try:
                         page.evaluate("() => window.hcaptcha && window.hcaptcha.execute()")
@@ -111,7 +128,7 @@ class HcaptchaSolver:
                         return result
                     # Retry once: the first click may beat the async widget.
                     self._click(page)
-                    token = self._wait(page, min(float(self.options.timeout), 20.0))
+                    token = self._wait(page, min(float(self.options.timeout), 12.0))
 
             if not token:
                 blocked = self._blocked_error(page)
@@ -153,17 +170,18 @@ class HcaptchaSolver:
             if not self.options.keep_open:
                 session.close()
 
-    def _wait_ready(self, page, timeout: float = 15.0) -> None:
+    def _wait_ready(self, page, timeout: float = 15.0) -> bool:
         deadline = time.time() + timeout
         while time.time() < deadline:
             try:
                 frames = page.locator(IFRAME_SEL)
                 if frames.count() > 0 and frames.first.is_visible():
                     time.sleep(0.6)
-                    return
+                    return True
             except Exception:
                 pass
             time.sleep(0.25)
+        return False
 
     def _read(self, page) -> str | None:
         try:

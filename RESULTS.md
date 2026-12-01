@@ -150,6 +150,7 @@ IP was automated. What the solver reports now:
 | `https://www.google.com/recaptcha/api2/demo` | `recaptcha.v2` | refused by IP | 17–20 s | `google_rate_limited: ... Try again later ...` |
 | `https://2captcha.com/demo/recaptcha-v2` | `recaptcha.v2` | refused by IP | 20.3 s | `google_rate_limited: ...` |
 | `https://accounts.hcaptcha.com/demo` | `hcaptcha.checkbox` | image grid, no vision model | 25–35 s | `image challenge shown; no local vision model configured` |
+| `https://2captcha.com/demo/hcaptcha` | `hcaptcha.checkbox` | widget did not render | 21 s | `hCaptcha widget did not render (...)` |
 
 Before the fix the same v2 run took **101 s** and ended with
 `Frame.fill: Timeout 60000ms exceeded` on a disabled `#audio-response` input,
@@ -165,6 +166,10 @@ What changed:
 * `ffmpeg` decode gets a 60 s cap.
 * Proxy bypass for `127.0.0.1`/`localhost` so the local demo server still works
   when `--proxy` is set.
+* Mixed pages: `https://2captcha.com/demo/hcaptcha` also embeds a reCAPTCHA
+  badge, so generic detection returned `recaptcha.v3` and the hCaptcha solver
+  gave up with "no hCaptcha widget found". It now re-checks the page HTML for
+  hCaptcha markers and reports `hcaptcha.checkbox`.
 
 `https://flow.google.com/` was also checked: it redirects to `/about` and loads
 **no** reCAPTCHA at all (`window.grecaptcha` undefined, no enterprise.js, no

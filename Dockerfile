@@ -11,7 +11,7 @@ ENV PYTHONUNBUFFERED=1 \
     UMBRA_JAR_DIR=/data/jars \
     UMBRA_PROFILE=/data/profile \
     UMBRA_CHROMIUM_PATH=/usr/bin/chromium \
-    UMBRA_HEADLESS=0
+    UMBRA_HEADLESS=1
 
 # Chromium + Xvfb + audio tooling. fonts-* keeps the fingerprint believable.
 RUN apt-get update && apt-get install -y --no-install-recommends \

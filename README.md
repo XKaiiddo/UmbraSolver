@@ -104,21 +104,28 @@ Railway's `$PORT`.
 
 1. Railway → **New Project → Deploy from GitHub repo** → `XKaiiddo/UmbraSolver`.
 2. Variables: `UMBRA_API_KEY=<long-random-string>`, `UMBRA_MAX_CONCURRENCY=1`,
-   `UMBRA_HEADLESS=0`.
+   `UMBRA_HEADLESS=1` (the image already defaults to 1; see the memory table).
 3. Add a **volume mounted at `/data`** (jars and the persistent browser profile).
 4. Generate a domain; health check is `/v1/health`.
 
-**Resource reality (important):**
+**Resource reality (measured on a real Turnstile solve):**
+
+| Mode | Peak RSS (Python + Chromium) |
+|---|---|
+| Headless (`UMBRA_HEADLESS=1`) | **~720 MB** |
+| Headful under Xvfb (`UMBRA_HEADLESS=0`) | **~1.4 GB** |
 
 | Plan | RAM per service | Verdict |
 |---|---|---|
-| Railway Free | 0.5 GB | ❌ Chromium gets OOM-killed |
-| Free Trial ($5 / 30 days) | 1 GB | ⚠️ Works for a short demo; credit runs out |
-| Hobby ($5/mo) + 1 GB | 1 GB | ✅ ~$10/mo real cost, always-on |
+| Railway Free | 0.5 GB | ❌ OOM-killed even headless |
+| Free Trial ($5 / 30 days) | 1 GB | ⚠️ Headless only; a short demo |
+| Hobby ($5/mo) | 1 GB | ✅ Headless, always-on (~$10/mo with usage) |
+| Hobby, 2 GB | 2 GB | ✅ Headful, better Cloudflare pass rate |
 
-Chromium needs roughly 700–900 MB with Xvfb. Datacenter IPs (Railway included)
-are also challenged harder by Cloudflare, so a home machine or Termux is more
-reliable for real targets. Keep the deployed API behind `UMBRA_API_KEY`.
+Datacenter IPs (Railway included) are also challenged harder by Cloudflare, so a
+home machine or Termux stays more reliable. Keep the deployed API behind
+`UMBRA_API_KEY` and leave `UMBRA_MAX_CONCURRENCY=1` on 1 GB plans — two
+Chromium instances do not fit.
 
 ```bash
 # Build and run the same image locally

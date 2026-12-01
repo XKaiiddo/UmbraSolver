@@ -96,6 +96,37 @@ Notes for Termux:
 The code is pure Python with no compiled Umbra extensions, so the same wheel-less
 `pip install -e .` works on all three platforms.
 
+### Railway / Docker
+
+The repo ships `Dockerfile`, `docker-entrypoint.sh` and `railway.json`. The image
+installs Chromium, Xvfb, ffmpeg and the Vosk model, then serves uvicorn on
+Railway's `$PORT`.
+
+1. Railway → **New Project → Deploy from GitHub repo** → `XKaiiddo/UmbraSolver`.
+2. Variables: `UMBRA_API_KEY=<long-random-string>`, `UMBRA_MAX_CONCURRENCY=1`,
+   `UMBRA_HEADLESS=0`.
+3. Add a **volume mounted at `/data`** (jars and the persistent browser profile).
+4. Generate a domain; health check is `/v1/health`.
+
+**Resource reality (important):**
+
+| Plan | RAM per service | Verdict |
+|---|---|---|
+| Railway Free | 0.5 GB | ❌ Chromium gets OOM-killed |
+| Free Trial ($5 / 30 days) | 1 GB | ⚠️ Works for a short demo; credit runs out |
+| Hobby ($5/mo) + 1 GB | 1 GB | ✅ ~$10/mo real cost, always-on |
+
+Chromium needs roughly 700–900 MB with Xvfb. Datacenter IPs (Railway included)
+are also challenged harder by Cloudflare, so a home machine or Termux is more
+reliable for real targets. Keep the deployed API behind `UMBRA_API_KEY`.
+
+```bash
+# Build and run the same image locally
+docker build -t umbra-solver .
+docker run --rm -p 8787:8787 -e UMBRA_API_KEY=dev \
+  -v umbra-data:/data umbra-solver
+```
+
 ---
 
 ## 2. Quick start
@@ -459,7 +490,7 @@ flow against a local mock challenge server (no internet needed).
 
 ```
 UmbraSolver/
-├── umbra/
+├── umbra/               package (sources below)
 │   ├── models.py       Provider, ChallengeType, Detection, SolveResult, options
 │   ├── detect.py       Classification for Cloudflare + reCAPTCHA + hCaptcha
 │   ├── browser.py      Persistent Chromium session (Patchright/Playwright)
@@ -479,6 +510,9 @@ UmbraSolver/
 ├── tests/              Offline + browser tests
 ├── examples/           Local mock challenge + reCAPTCHA demo server
 ├── data/jars/          Saved jars (secret)
+├── Dockerfile          Railway / any Docker host (Chromium + Xvfb + Vosk)
+├── docker-entrypoint.sh
+├── railway.json
 └── pyproject.toml
 ```
 

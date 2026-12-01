@@ -17,6 +17,15 @@ from .models import ChallengeType, Detection, Provider, SolveOptions, SolveResul
 from .solver import DEFAULT_UA, now_iso
 
 IFRAME_SEL = 'iframe[src*="hcaptcha.com"]'
+
+# A blocked IP gets "Please try again." inside the widget; no amount of waiting
+# will produce a token, so report it in seconds instead of the full timeout.
+RATE_LIMIT_HINTS = (
+    "please try again",
+    "rate limit",
+    "something went wrong",
+    "network error",
+)
 TOKEN_JS = """
 () => {
   const el = document.querySelector(
@@ -45,7 +54,7 @@ class HcaptchaSolver:
         headers = {"User-Agent": self.options.user_agent or DEFAULT_UA}
         try:
             resp = requests.get(url, headers=headers, timeout=25,
-                                proxies=_requests_proxy(self.options.proxy))
+                                proxies=_requests_proxy(self.options.proxy, url))
             return detection.detect_hcaptcha(resp.text, resp.status_code)
         except Exception as exc:
             det = Detection(provider=Provider.HCAPTCHA)
@@ -94,9 +103,23 @@ class HcaptchaSolver:
                     self._click(page)
                 token = self._wait(page, 8)
                 if not token:
+                    blocked = self._blocked_error(page)
+                    if blocked:
+                        result.error = blocked
+                        result.solve_ms = (time.time() - started) * 1000
+                        result.elapsed = time.time() - started
+                        return result
                     # Retry once: the first click may beat the async widget.
                     self._click(page)
-                    token = self._wait(page, self.options.timeout)
+                    token = self._wait(page, min(float(self.options.timeout), 20.0))
+
+            if not token:
+                blocked = self._blocked_error(page)
+                if blocked:
+                    result.error = blocked
+                    result.solve_ms = (time.time() - started) * 1000
+                    result.elapsed = time.time() - started
+                    return result
 
             if not token and self._has_challenge(page):
                 if self.image_solver is None:
@@ -180,6 +203,40 @@ class HcaptchaSolver:
             page.locator(IFRAME_SEL).first.click(position={"x": 26, "y": 26}, timeout=3000)
         except Exception:
             pass
+
+    def _widget_text(self, page) -> str:
+        """Text of the visible hCaptcha frames (checkbox + challenge)."""
+        chunks: list[str] = []
+        try:
+            frames = page.locator(IFRAME_SEL)
+            for i in range(frames.count()):
+                try:
+                    if not frames.nth(i).is_visible():
+                        continue
+                    frame = frames.nth(i).content_frame()
+                    if frame is None:
+                        continue
+                    chunks.append(frame.locator("body").inner_text(timeout=1500))
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        return " ".join(chunks).lower()
+
+    def _blocked_error(self, page) -> str | None:
+        text = self._widget_text(page)
+        if any(hint in text for hint in RATE_LIMIT_HINTS):
+            return (
+                "hcaptcha_rate_limited: hCaptcha refused this IP "
+                "('Please try again.'). No token can be issued from this "
+                "egress; use a residential IP or a different proxy."
+            )
+        if self._has_challenge(page):
+            return (
+                "image challenge shown; no local vision model configured "
+                "(browser-trust pass only)"
+            )
+        return None
 
     def _has_challenge(self, page) -> bool:
         """hCaptcha keeps a hidden challenge iframe around; only a visible one counts."""

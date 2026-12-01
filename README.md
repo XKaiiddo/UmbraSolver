@@ -487,6 +487,27 @@ would otherwise mix debug lines with the JSON.
 Playwright. Google paths force plain Playwright because Patchright's CDP patches
 stop Google's loader from defining `window.grecaptcha`.
 
+### What a blocked egress looks like
+
+reCAPTCHA and hCaptcha judge the IP, not just the browser. When they decide an
+egress is automated they stop offering a challenge at all, which no local code
+can solve. Umbra reports that instead of hanging:
+
+| `result.error` | Meaning | Time to report |
+|---|---|---|
+| `google_rate_limited: ... Try again later ...` | Google refused the IP; audio/image challenge unavailable | ~20 s |
+| `hcaptcha_rate_limited: ... Please try again.` | hCaptcha refused the IP | ~25 s |
+| `image challenge shown; no local vision model configured` | hCaptcha showed an image grid (no audio path exists) | ~25 s |
+| `audio input is disabled: the challenge refused this IP/browser` | Google returned a broken challenge frame | ~20 s |
+
+The only fixes are a residential IP (home machine / phone tethering / Termux),
+a fresh browser profile, or waiting out the block. Cloudflare Turnstile does not
+behave this way and keeps solving from datacenter IPs.
+
+`https://flow.google.com/` itself carries no reCAPTCHA (it redirects to
+`/about`); the Enterprise v3 path is verified against a public Enterprise demo
+page — see `RESULTS.md`.
+
 ---
 
 ## 9. Tests

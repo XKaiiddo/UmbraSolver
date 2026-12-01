@@ -22,7 +22,7 @@ def detect_url(url: str, options: SolveOptions | None = None) -> Detection:
             headers=headers,
             timeout=25,
             allow_redirects=True,
-            proxies=_requests_proxy(options.proxy),
+            proxies=_requests_proxy(options.proxy, url),
         )
         return detection.detect_any(resp.text, resp.status_code, dict(resp.headers))
     except requests.RequestException as exc:

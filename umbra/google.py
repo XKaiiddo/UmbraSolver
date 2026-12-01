@@ -47,6 +47,18 @@ TOKEN_JS = """
 
 DEFAULT_VOSK_DIR = Path.home() / ".cache" / "umbra" / "vosk-model-small-en-us-0.15"
 
+# Google serves this instead of a challenge when it distrusts the IP/browser.
+# Retrying cannot help: the audio button is gone and every attempt spends the
+# full widget timeout. Detect it early and fail with an actionable message.
+RATE_LIMIT_HINTS = (
+    "try again later",
+    "automated queries",
+    "can't process your request",
+    "cannot process your request",
+    "network may be sending",
+    "recaptcha failed to load",
+)
+
 
 class RecaptchaSolver:
     def __init__(self, options: SolveOptions | None = None):
@@ -69,7 +81,7 @@ class RecaptchaSolver:
         try:
             resp = requests.get(
                 url, headers=headers, timeout=25,
-                proxies=_requests_proxy(self.options.proxy),
+                proxies=_requests_proxy(self.options.proxy, url),
             )
             return detection.detect_recaptcha(resp.text, resp.status_code)
         except requests.RequestException as exc:
@@ -205,6 +217,9 @@ class RecaptchaSolver:
         token, challenged = self._wait_token_or_challenge(page, 30)
         if token:
             return token, None
+        if challenged:
+            # Fail in ~2s instead of retrying the audio path until the timeout.
+            self._raise_if_rate_limited(page)
         if not challenged and not invisible:
             # The first click may have landed before the widget was interactive.
             self._click_anchor(page)
@@ -215,7 +230,10 @@ class RecaptchaSolver:
             return None, None
 
         transcript = self._audio_loop(page)
-        return self._read_token(page) or self._wait_token(page, 10), transcript
+        token = self._read_token(page) or self._wait_token(page, 10)
+        if not token:
+            self._raise_if_rate_limited(page)
+        return token, transcript
 
     def _wait_widget_ready(self, page, timeout: float = 15.0) -> None:
         """Give the async api.js time to build the anchor iframe."""
@@ -329,11 +347,36 @@ class RecaptchaSolver:
         return self._bframe(page) is not None
 
     # ------------------------------------------------------------- audio
+    def _challenge_text(self, page) -> str:
+        frame = self._bframe(page)
+        return self._frame_text(frame) if frame is not None else ""
+
+    def _frame_text(self, frame) -> str:
+        if frame is None:
+            return ""
+        try:
+            return (frame.locator("body").inner_text(timeout=1500) or "").lower()
+        except Exception:
+            return ""
+
+    def _raise_if_rate_limited(self, page) -> None:
+        self._raise_if_text_limited(self._challenge_text(page))
+
+    def _raise_if_text_limited(self, text: str) -> None:
+        if any(hint in text for hint in RATE_LIMIT_HINTS):
+            raise SolverError(
+                "google_rate_limited: Google refused this IP with 'Try again later "
+                "/ automated queries'. The audio and image challenges are "
+                "unavailable here, so no token can be issued. Use a residential "
+                "IP (home machine / Termux) or a different egress."
+            )
+
     def _audio_loop(self, page) -> str | None:
         if not self.options.audio_enabled:
             raise SolverError("image challenge shown and audio solving is disabled")
         transcript: str | None = None
         for attempt in range(1, max(1, self.options.audio_attempts) + 1):
+            self._raise_if_rate_limited(page)
             frame = self._bframe(page)
             if frame is None:
                 break
@@ -349,13 +392,27 @@ class RecaptchaSolver:
                 )
             log.debug("attempt %d transcript: %s", attempt, transcript)
             try:
-                frame.fill("#audio-response", transcript)
-                frame.click("#recaptcha-verify-button")
+                answer = frame.locator("#audio-response")
+                if not answer.is_enabled():
+                    self._raise_if_text_limited(self._frame_text(frame))
+                    raise SolverError(
+                        "audio input is disabled: the challenge refused this "
+                        "IP/browser, so no answer can be submitted"
+                    )
+                # Never use Playwright's 30s/60s defaults here: a disabled or
+                # detached input would stall the whole solve.
+                answer.fill(transcript, timeout=8000)
+                frame.click("#recaptcha-verify-button", timeout=8000)
+            except SolverError:
+                raise
             except Exception as exc:
                 raise SolverError(f"could not submit audio answer: {exc}") from exc
 
             if self._wait_token(page, 6):
                 return transcript
+            # Google answers a wrong/blocked attempt with an error banner, not a
+            # new audio clip. Stop instead of burning another full timeout.
+            self._raise_if_rate_limited(page)
             time.sleep(1.0)
         return transcript
 
@@ -376,6 +433,8 @@ class RecaptchaSolver:
                     return src
             except Exception:
                 pass
+            # A blocked IP gets an error banner instead of an audio clip.
+            self._raise_if_text_limited(self._frame_text(frame))
             time.sleep(0.25)
         return None
 
@@ -423,6 +482,7 @@ class RecaptchaSolver:
                 ["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3),
                  "-ar", "16000", "-ac", "1", str(wav)],
                 capture_output=True,
+                timeout=60,
             )
             if proc.returncode != 0:
                 raise SolverError(f"ffmpeg decode failed: {proc.stderr.decode()[:200]}")

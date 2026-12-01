@@ -137,3 +137,38 @@ xvfb-run -a .venv/bin/python umbra-solver recaptcha http://127.0.0.1:8899/invisi
 
 Live results depend on your egress IP, browser fingerprint and target load;
 reCAPTCHA/hCaptcha may challenge or rate-limit repeated runs.
+
+## Second run — rate-limit hardening (2026-12-01, forwarder egress)
+
+Same day, repeated runs from the same egress made Google and hCaptcha decide the
+IP was automated. What the solver reports now:
+
+| Target | Type | Result | Time | Response `error` |
+|---|---|---|---|---|
+| `https://2captcha.com/demo/recaptcha-v3-enterprise` | `recaptcha.enterprise.v3` | **SOLVED** | 22.1 s | `null` |
+| `https://2captcha.com/demo/cloudflare-turnstile` | `cloudflare.turnstile.managed` | **SOLVED**, verified 200 | 18.3 s | `null` |
+| `https://www.google.com/recaptcha/api2/demo` | `recaptcha.v2` | refused by IP | 17–20 s | `google_rate_limited: ... Try again later ...` |
+| `https://2captcha.com/demo/recaptcha-v2` | `recaptcha.v2` | refused by IP | 20.3 s | `google_rate_limited: ...` |
+| `https://accounts.hcaptcha.com/demo` | `hcaptcha.checkbox` | image grid, no vision model | 25–35 s | `image challenge shown; no local vision model configured` |
+
+Before the fix the same v2 run took **101 s** and ended with
+`Frame.fill: Timeout 60000ms exceeded` on a disabled `#audio-response` input,
+and a 120 s request could hold the API's only concurrency slot.
+
+What changed:
+
+* Explicit ≤8 s timeouts on the audio input/verify clicks (no Playwright 30 s/60 s
+  defaults), so a disabled input fails immediately.
+* `google_rate_limited` / `hcaptcha_rate_limited` fast-fail: the widget's
+  "Try again later" / "Please try again." banner is detected instead of waiting
+  out the timeout.
+* `ffmpeg` decode gets a 60 s cap.
+* Proxy bypass for `127.0.0.1`/`localhost` so the local demo server still works
+  when `--proxy` is set.
+
+`https://flow.google.com/` was also checked: it redirects to `/about` and loads
+**no** reCAPTCHA at all (`window.grecaptcha` undefined, no enterprise.js, no
+widget iframes). There is nothing to solve there; the Enterprise v3 path is
+verified against the public 2captcha demo instead (sitekey
+`6Lel38UnAAAAAMRwKj9qLH2Ws4Tf2uTDQCyfgR6b`).
+

@@ -44,9 +44,19 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _requests_proxy(proxy: dict[str, str] | None) -> dict[str, str] | None:
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
+
+
+def _requests_proxy(proxy: dict[str, str] | None,
+                    url: str | None = None) -> dict[str, str] | None:
     if not proxy:
         return None
+    if url:
+        from urllib.parse import urlparse
+
+        host = (urlparse(url).hostname or "").lower()
+        if host in LOCAL_HOSTS or host.endswith(".localhost"):
+            return None  # never send local demo/test traffic through a proxy
     server = proxy.get("server")
     if not server:
         return None
@@ -74,7 +84,7 @@ class CloudflareSolver:
             resp = requests.get(
                 url,
                 headers=headers,
-                proxies=_requests_proxy(self.options.proxy),
+                proxies=_requests_proxy(self.options.proxy, url),
                 timeout=25,
                 allow_redirects=True,
                 verify=not self.options.ignore_https_errors,
@@ -101,7 +111,7 @@ class CloudflareSolver:
             resp = session.get(
                 url,
                 headers=headers,
-                proxies=_requests_proxy(self.options.proxy),
+                proxies=_requests_proxy(self.options.proxy, url),
                 timeout=25,
                 allow_redirects=True,
                 verify=not self.options.ignore_https_errors,

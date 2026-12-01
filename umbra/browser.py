@@ -106,7 +106,11 @@ class BrowserSession:
             "chromium_sandbox": False,
         }
         if self.options.proxy:
-            kwargs["proxy"] = self.options.proxy
+            # Keep localhost direct: a forwarder proxy otherwise answers 405 for
+            # the local demo/test server and the widget never appears.
+            proxy = dict(self.options.proxy)
+            proxy.setdefault("bypass", "127.0.0.1,localhost,::1")
+            kwargs["proxy"] = proxy
         if self.options.user_agent:
             kwargs["user_agent"] = self.options.user_agent
 

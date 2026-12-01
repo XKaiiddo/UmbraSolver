@@ -137,6 +137,7 @@ class HcaptchaSolver:
 
             result.token = token
             result.token_type = "hcaptcha"
+            result.method = "browser"
             result.success = bool(token)
             result.verified = None
             if token:

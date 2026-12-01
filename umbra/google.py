@@ -136,9 +136,15 @@ class RecaptchaSolver:
                 pass
 
             if target in (ChallengeType.RECAPTCHA_V3, ChallengeType.RECAPTCHA_ENTERPRISE_V3):
-                token = self._solve_v3(page, key, act, enterprise=target.name.startswith("RECAPTCHA_ENTERPRISE"))
+                enterprise = target.name.startswith("RECAPTCHA_ENTERPRISE")
+                token = self._solve_v3(page, key, act, enterprise=enterprise)
+                result.method = (
+                    "grecaptcha.enterprise.execute" if enterprise
+                    else "grecaptcha.execute"
+                )
             else:
                 token, transcript = self._solve_v2(page, key, invisible=target is ChallengeType.RECAPTCHA_V2_INVISIBLE)
+                result.method = "browser"
                 result.transcript = transcript
 
             result.token = token
